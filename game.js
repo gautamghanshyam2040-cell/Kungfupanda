@@ -1,33 +1,203 @@
-import * as THREE from 'three';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb4c2);scene.fog=new THREE.Fog(0x9bb4c2,22,58);
-const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,100);camera.position.set(0,5.5,10);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.getElementById('game').prepend(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xddeeff,0x46523c,2));const sun=new THREE.DirectionalLight(0xffe3b5,2.2);sun.position.set(-7,13,8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
-const mat=(c,rough=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(48,48),mat(0x657b58));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
-const arena=new THREE.Mesh(new THREE.CircleGeometry(10,64),mat(0x92784d));arena.rotation.x=-Math.PI/2;arena.position.y=.012;scene.add(arena);
-const ring=new THREE.Mesh(new THREE.RingGeometry(9.8,10,64),mat(0xe2c18a));ring.rotation.x=-Math.PI/2;ring.position.y=.025;scene.add(ring);
-// Distant temple gate and lantern pillars
-function box(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
-box(0,3,-13,13,.5,.8,0x49372b);box(-5,1.5,-13,.7,3,.7,0x6d4930);box(5,1.5,-13,.7,3,.7,0x6d4930);box(0,4,-13,14,.35,1.5,0x9d4932);
-for(let x=-14;x<=14;x+=4){if(Math.abs(x)>10)continue;const p=new THREE.Mesh(new THREE.CylinderGeometry(.35,.48,3,8),mat(0x6d4b32));p.position.set(x,1.5,-8);p.castShadow=true;scene.add(p)}
-function sphere(parent,x,y,z,sx,sy,sz,color){const o=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),mat(color));o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
-function makePanda(){const g=new THREE.Group();sphere(g,0,1.0,0,.66,.83,.52,0xf0eee5);sphere(g,0,2.0,0,.63,.61,.55,0xf5f2e9);sphere(g,-.48,2.48,0,.23,.25,.2,0x17191c);sphere(g,.48,2.48,0,.23,.25,.2,0x17191c);sphere(g,-.23,2.08,-.49,.12,.16,.07,0x17191c);sphere(g,.23,2.08,-.49,.12,.16,.07,0x17191c);sphere(g,0,1.9,-.54,.12,.08,.05,0x17191c);sphere(g,-.25,.25,0,.28,.36,.34,0x17191c);sphere(g,.25,.25,0,.28,.36,.34,0x17191c);sphere(g,-.68,1.05,0,.22,.55,.25,0x17191c);sphere(g,.68,1.05,0,.22,.55,.25,0x17191c);sphere(g,0,1.22,.49,.52,.12,.1,0x9a3c27);return g}
-function makeVillain(index){const g=new THREE.Group();let bodyColor=[0x667b91,0xeee1c6,0x4d795c,0x6e4a89,0x934c39][index];sphere(g,0,1.05,0,.57,.78,.48,bodyColor);sphere(g,0,2.0,0,.52,.52,.48,bodyColor);sphere(g,-.4,2.35,0,.2,.22,.18,index===0?0x34445a:0x242424);sphere(g,.4,2.35,0,.2,.22,.18,index===0?0x34445a:0x242424);sphere(g,0,1.92,-.45,.12,.09,.05,0x171717);sphere(g,-.25,.25,0,.25,.35,.3,0x282a30);sphere(g,.25,.25,0,.25,.35,.3,0x282a30);sphere(g,-.62,1.05,0,.2,.5,.22,bodyColor);sphere(g,.62,1.05,0,.2,.5,.22,bodyColor);return g}
-const player=makePanda();scene.add(player);player.position.set(0,0,4);
-const bossNames=['TAI LUNG','LORD SHEN','KAI','THE CHAMELEON','FINAL ALLIANCE'];const powerNames=['IRON FIST','ENERGY BLAST','JADE DRAGON','MYSTIC FORM','DRAGON MASTER'];let round=0,boss=null,bossHealth=100,heroHealth=100,power=14,started=false,finished=false,attackWait=0,bossWait=0,jumpV=0,velocity=new THREE.Vector3();
-const keys={};let touchAttack='';window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const down=e=>{e.preventDefault();keys[k]=true};const up=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)});
-function spawnBoss(){if(boss)scene.remove(boss);boss=makeVillain(Math.min(round,4));scene.add(boss);boss.position.set(0,0,-4);bossHealth=round===4?160:100;document.getElementById('roundNum').textContent=round+1;document.getElementById('bossName').textContent=bossNames[round];document.getElementById('enemyLabel').textContent=bossNames[round];document.getElementById('centerMessage').textContent=round===4?'FINAL ALLIANCE!':'DEFEAT '+bossNames[round]+'!';flashMessage(1800)}
-function flashMessage(ms=1100){const el=document.getElementById('centerMessage');el.classList.add('show');setTimeout(()=>el.classList.remove('show'),ms)}
-function updateBars(){document.getElementById('heroHealth').style.width=Math.max(0,heroHealth)+'%';document.getElementById('enemyHealth').style.width=Math.max(0,bossHealth/(round===4?160:100)*100)+'%'}
-function start(){document.getElementById('overlay').style.display='none';started=true;round=0;heroHealth=100;power=14;finished=false;spawnBoss();updateBars()}
-document.getElementById('startBtn').addEventListener('click',start);
-function doAttack(kick=false){if(attackWait>0||!boss||finished)return;attackWait = kick ? 0.62 : 0.38;const dist=player.position.distanceTo(boss.position);const toward=new THREE.Vector3().subVectors(boss.position,player.position).normalize();const facing=new THREE.Vector3(0,0,-1).applyQuaternion(player.quaternion);if(dist<3.25&&facing.dot(toward)>.05){bossHealth-=power*(kick?1.65:1);boss.position.add(toward.clone().multiplyScalar(.24));boss.children.forEach(c=>{if(c.material&&c.material.emissive)c.material.emissive.setHex(0x552211)});if(bossHealth<=0){bossHealth=0;updateBars();setTimeout(nextRound,500)}}else{player.scale.set(1.07,1,1.07);setTimeout(()=>player.scale.set(1,1,1),110)}updateBars()}
-function nextRound(){if(round<4){round++;power+=7;heroHealth=Math.min(100,heroHealth+25);spawnBoss();flashMessage(1600);document.getElementById('centerMessage').textContent='POWER UNLOCKED: '+powerNames[round];updateBars()}else{finished=true;document.getElementById('centerMessage').textContent='DRAGON WARRIOR VICTORY!';flashMessage(5000);setTimeout(()=>{document.getElementById('overlay').style.display='grid';document.querySelector('.introcard h1').textContent='YOU ARE THE DRAGON WARRIOR';document.querySelector('.introcard .desc').textContent='All five battles conquered. Your legend begins!';document.getElementById('startBtn').textContent='PLAY AGAIN'},2400)}}
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(started&&!finished){attackWait=Math.max(0,attackWait-dt);bossWait=Math.max(0,bossWait-dt);let x=0,z=0;if(keys.a||keys.arrowleft||keys['a'])x-=1;if(keys.d||keys.arrowright||keys['d'])x+=1;if(keys.w||keys.arrowup||keys['w'])z-=1;if(keys.s||keys.arrowdown||keys['s'])z+=1;const dir=new THREE.Vector3(x,0,z).normalize();if(dir.lengthSq()>0){player.position.addScaledVector(dir,5.2*dt);player.rotation.y=Math.atan2(dir.x,-dir.z)}if((keys[' ']||keys.jump)&&player.position.y<=.001)jumpV=6.4;if(keys.j||keys.punch){keys.j=false;keys.punch=false;doAttack(false)}if(keys.k||keys.kick){keys.k=false;keys.kick=false;doAttack(true)}jumpV-=17*dt;player.position.y=Math.max(0,player.position.y+jumpV*dt);if(player.position.y===0)jumpV=0;player.position.x=THREE.MathUtils.clamp(player.position.x,-8.8,8.8);player.position.z=THREE.MathUtils.clamp(player.position.z,-9,8.8);
-if(boss&&bossHealth>0){const to=new THREE.Vector3().subVectors(player.position,boss.position);to.y=0;const d=to.length();if(d>1.75){to.normalize();boss.position.addScaledVector(to,2.05*dt);boss.rotation.y=Math.atan2(-to.x,-to.z)}else if(bossWait<=0){heroHealth=Math.max(0,heroHealth-(round===4?12:8));bossWait=1.35;updateBars();if(heroHealth<=0){finished=true;document.getElementById('centerMessage').textContent='YOU WERE DEFEATED';flashMessage(3000);setTimeout(()=>{document.getElementById('overlay').style.display='grid';document.querySelector('.introcard h1').textContent='TRY AGAIN, WARRIOR';document.querySelector('.introcard .desc').textContent='Train your skills and return to the arena.';document.getElementById('startBtn').textContent='RETRY'},1500)}}}
+const canvas=document.querySelector('#world');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.22;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x91a99b);
+scene.fog=new THREE.FogExp2(0x91a99b,.012);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,180);
+camera.position.set(0,5.1,10.8);
+
+scene.add(new THREE.HemisphereLight(0xe8f5ee,0x5b493b,2.0));
+const sun=new THREE.DirectionalLight(0xffe3b2,3.1);sun.position.set(-7,13,7);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-18;sun.shadow.camera.right=18;sun.shadow.camera.top=18;sun.shadow.camera.bottom=-18;sun.shadow.bias=-.00025;scene.add(sun);
+const fill=new THREE.DirectionalLight(0x9bd8d0,1.25);fill.position.set(8,6,-8);scene.add(fill);
+
+const mat=(color,rough=.78,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const mats={
+fur:mat(0xf3eee2),black:mat(0x171d20),dark:mat(0x222b2a),skin:mat(0x4a3027),cream:mat(0xffe9c8),
+cloth:mat(0x9b392d),gold:mat(0xd8a84f,.36,.55),jade:mat(0x4db5a0,.28,.25),
+wood:mat(0x64452e),stone:mat(0x78877d),leaf:mat(0x365d48),red:mat(0x9f3435)
+};
+function mesh(geo,material,parent,pos=[0,0,0],scale=[1,1,1]){const o=new THREE.Mesh(geo,material);o.position.set(...pos);o.scale.set(...scale);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function group(parent,pos=[0,0,0]){const g=new THREE.Group();g.position.set(...pos);parent.add(g);return g}
+function sphere(parent,m,p,s){return mesh(new THREE.SphereGeometry(1,32,24),m,parent,p,s)}
+function box(parent,m,p,s,r=.08){const o=mesh(new THREE.BoxGeometry(...s),m,parent,p);return o}
+function cylinder(parent,m,p,r1,r2,h){return mesh(new THREE.CylinderGeometry(r1,r2,h,24),m,parent,p)}
+
+function makeArena(){
+ const floor=mesh(new THREE.CircleGeometry(15,96),mat(0x827c69),scene,[0,-.12,0]);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
+ const disk=mesh(new THREE.CircleGeometry(7.5,96),mat(0xb9a47c),scene,[0,-.095,0]);disk.rotation.x=-Math.PI/2;
+ const ring=mesh(new THREE.RingGeometry(6.9,7.12,96),mats.gold,scene,[0,-.075,0]);ring.rotation.x=-Math.PI/2;
+ for(let i=0;i<16;i++){const a=i*Math.PI/8;const p=group(scene,[Math.cos(a)*7.02,-.05,Math.sin(a)*7.02]);const t=mesh(new THREE.BoxGeometry(.11,.035,.11),mats.gold,p,[0,0,0]);}
+ // stone paving seams
+ for(let i=0;i<24;i++){const a=i*Math.PI/12;const line=mesh(new THREE.BoxGeometry(.035,.012,14),mat(0x6b6d5f),scene,[0,-.075,0]);line.rotation.y=a;}
+ // distant mountain silhouettes
+ for(let i=0;i<9;i++){const x=(i-4)*5.2;const h=5+((i*7)%5);const m=mesh(new THREE.ConeGeometry(4.5,h,5),mat(i%2?0x526d65:0x62796c),scene,[x,h*.42,-23-(i%3)*3]);m.rotation.y=i*.6}
+ // temple rear structure
+ const temple=group(scene,[0,0,-13]);
+ box(temple,mats.wood,[0,2.1,0],[13,4.2,1.2]);
+ box(temple,mat(0x8e3d30),[0,4.55,0],[15,.32,2]);
+ const roof=mesh(new THREE.ConeGeometry(8.4,2.2,4),mat(0x293e3a),temple,[0,5.65,0]);roof.rotation.y=Math.PI/4;roof.scale.z=.42;
+ for(let x of [-5.4,-3.6,3.6,5.4]){cylinder(temple,mat(0x4d3025),[x,2.2,.7],.18,.18,4.3);cylinder(temple,mats.gold,[x,4.35,.7],.23,.23,.13)}
+ // lanterns and bamboo clumps
+ for(let side of [-1,1])for(let i=0;i<4;i++){let x=side*(9+i*.9),z=-4-i*4;const trunk=cylinder(scene,mat(0x61764b),[x,3,z],.09,.14,6);for(let j=0;j<7;j++){const leaf=sphere(scene,mats.leaf,[x+(Math.sin(j*3+i)*.7),4.2+j*.32,z+Math.cos(j*2)*.4],[.16,.65,.12]);leaf.rotation.z=(j%2?-.5:.5)}}
+ // lanterns
+ for(let x of [-9,9]){const pole=cylinder(scene,mats.wood,[x,2.1,-1],.09,.12,4.2);const lamp=box(scene,mat(0xe4a84e,.3),[x,3.65,-1],[.65,.8,.65]);lamp.material.emissive=new THREE.Color(0x9b4815);lamp.material.emissiveIntensity=.35;const cap=mesh(new THREE.ConeGeometry(.55,.35,4),mats.dark,scene,[x,4.22,-1]);}
+ // floating motes
+ const dustGeo=new THREE.BufferGeometry(),pts=[];for(let i=0;i<240;i++)pts.push((Math.random()-.5)*35,Math.random()*9,(Math.random()-.5)*34);
+ dustGeo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xffdf9c,size:.055,transparent:true,opacity:.55}));scene.add(dust);
+ return {dust};
 }
-const target=new THREE.Vector3(player.position.x,1.1,player.position.z+6.6);camera.position.lerp(new THREE.Vector3(player.position.x,5.0,player.position.z+9.2),.075);camera.lookAt(player.position.x,1.2,player.position.z-1.2);renderer.render(scene,camera)}
-const clock=new THREE.Clock();animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+
+function createPanda(){
+ const root=group(scene,[0,0,3.0]);const rig=group(root);
+ // legs
+ const legs=[];
+ for(let x of [-.34,.34]){const leg=group(rig,[x,.48,0]);sphere(leg,mats.black,[0,-.17,0],[.27,.43,.3]);sphere(leg,mats.black,[0,-.43,-.17],[.32,.18,.43]);legs.push(leg)}
+ // belly and torso
+ sphere(rig,mats.fur,[0,1.15,0],[.72,.83,.53]);
+ sphere(rig,mats.cream,[0,1.08,-.43],[.49,.59,.16]);
+ const sash=mesh(new THREE.TorusGeometry(.55,.085,12,48),mats.cloth,rig,[0,.86,0]);sash.rotation.x=Math.PI/2;
+ // belt buckle
+ box(rig,mats.gold,[0,.88,-.56],[.24,.19,.08]);
+ // arms
+ const arms=[];
+ for(let x of [-.73,.73]){const arm=group(rig,[x,1.55,0]);const upper=sphere(arm,mats.black,[0,-.24,0],[.24,.48,.26]);const fore=sphere(arm,mats.fur,[0,-.65,-.04],[.22,.36,.23]);const fist=sphere(arm,mats.black,[0,-.94,-.12],[.25,.22,.24]);arms.push({arm,upper,fore,fist,side:Math.sign(x)})}
+ // head
+ const head=group(rig,[0,2.18,-.02]);sphere(head,mats.fur,[0,0,0],[.72,.68,.62]);
+ // ears
+ for(let x of [-.56,.56])sphere(head,mats.black,[x,.48,0],[.25,.27,.22]);
+ // eye patches, eyes
+ for(let x of [-.29,.29]){const patch=sphere(head,mats.black,[x,.08,-.53],[.24,.31,.12]);patch.rotation.z=x<0?-.35:.35;sphere(head,mat(0xfff6df),[x,.11,-.635],[.105,.13,.035]);sphere(head,mats.black,[x,.105,-.67],[.052,.075,.025]);}
+ sphere(head,mats.black,[0,-.2,-.59],[.18,.12,.11]);
+ const mouth=mesh(new THREE.TorusGeometry(.14,.025,8,24,Math.PI),mats.black,head,[0,-.34,-.55]);mouth.rotation.z=Math.PI;
+ // eyebrows and head tuft
+ for(let x of [-.3,.3]){const brow=box(head,mats.black,[x,.32,-.61],[.23,.07,.06]);brow.rotation.z=x<0?-.2:.2}
+ const tuft=mesh(new THREE.ConeGeometry(.14,.36,8),mats.fur,head,[0,.67,.05]);tuft.rotation.z=-.2;
+ // wrist wraps
+ for(const a of arms){const wrap=mesh(new THREE.TorusGeometry(.22,.055,8,24),mats.gold,a.arm,[0,-.69,-.04]);wrap.rotation.x=Math.PI/2}
+ return {root,rig,head,arms,legs,health:100,energy:0,attack:0,block:false,hitFlash:0};
+}
+
+function createBoss(){
+ const root=group(scene,[0,0,-4.0]);const rig=group(root);
+ const fur=mat(0x63707c),armor=mat(0x252b35),steel=mat(0x9ca6a9,.3,.65),eye=mat(0xffd18b,.3);
+ sphere(rig,fur,[0,1.1,0],[.68,.85,.48]);
+ sphere(rig,armor,[0,.65,-.03],[.72,.28,.53]);
+ for(let x of [-.33,.33]){sphere(rig,fur,[x,.45,0],[.27,.42,.28]);sphere(rig,armor,[x,.19,-.16],[.3,.17,.4])}
+ const head=group(rig,[0,2.12,0]);sphere(head,fur,[0,0,0],[.63,.58,.54]);
+ for(let x of [-.47,.47]){const ear=mesh(head,new THREE.ConeGeometry(.16,.7,8),fur,[x,.48,0]);ear.rotation.z=x<0?.55:-.55}
+ for(let x of [-.24,.24]){sphere(head,armor,[x,.04,-.48],[.19,.25,.1]);sphere(head,eye,[x,.06,-.56],[.055,.07,.025])}
+ sphere(head,mat(0x20252b),[0,-.22,-.52],[.17,.1,.08]);
+ const arms=[];
+ for(let x of [-.75,.75]){const a=group(rig,[x,1.5,0]);sphere(a,fur,[0,-.28,0],[.25,.49,.27]);sphere(a,fur,[0,-.7,-.05],[.25,.32,.24]);sphere(a,armor,[0,-.93,-.12],[.27,.22,.25]);arms.push(a)}
+ for(let x of [-.35,.35]){const spike=mesh(rig,new THREE.ConeGeometry(.12,.6,7),steel,[x,1.8,.38]);spike.rotation.x=-.5}
+ return {root,rig,head,arms,health:100,attack:0,hitFlash:0};
+}
+
+const arena=makeArena();const hero=createPanda();let boss=createBoss();
+let round=0,paused=false,ended=false,heroHealth=100,energy=0,level=1,comboCount=0,comboTimer=0;
+const rounds=[{name:'THE SNOW LEOPARD',boss:'TAI LUNG',power:'JADE FIST',desc:'A master of ruthless pressure.'},{name:'THE PEACOCK',boss:'LORD SHEN',power:'CHI DODGE',desc:'A cunning enemy with swift strikes.'},{name:'THE SPIRIT WARRIOR',boss:'KAI',power:'DRAGON AURA',desc:'A mighty foe from the spirit realm.'},{name:'THE SHAPESHIFTER',boss:'THE CHAMELEON',power:'MYSTIC FORM',desc:'A trickster who changes the fight.'},{name:'THE FINAL TRIAL',boss:'THE LEGION',power:'DRAGON ASCENSION',desc:'Every rival returns for one last test.'}];
+const $=s=>document.querySelector(s);
+const keys={};let moveTouch={forward:false,back:false,left:false,right:false};
+let actionState={block:false};
+function showCombo(text){const c=$('#combo');c.textContent=text;c.classList.remove('show');void c.offsetWidth;c.classList.add('show')}
+function updateHUD(){
+ $('#heroHealth').style.width=Math.max(0,heroHealth)+'%';$('#heroHealthText').textContent=`${Math.ceil(heroHealth)} / 100`;
+ $('#heroEnergy').style.width=energy+'%';$('#energyText').textContent=Math.floor(energy)+'%';
+ $('#bossHealth').style.width=Math.max(0,boss.health)+'%';$('#bossHealthText').textContent=`${Math.ceil(boss.health)} / 100`;
+ $('#level').textContent='LV. '+String(level).padStart(2,'0');
+}
+function announce(title,sub,fade=true){const e=$('#centerMessage');e.innerHTML=`<strong>${title}</strong><span>${sub}</span>`;e.classList.remove('fade');if(fade)setTimeout(()=>e.classList.add('fade'),2800)}
+function setRound(){
+ const r=rounds[round];$('#roundName').textContent=`ROUND 0${round+1} · ${r.name}`;$('#bossName').textContent=r.boss;$('#powerName').textContent=r.power;$('#objectiveTitle').textContent=round===4?'FINAL TRIAL':'ROUND '+(round+1)+' OBJECTIVE';$('#objectiveText').textContent=r.desc;
+ boss.health=100+round*15;boss.root.visible=true;boss.root.position.set(0,0,-4.2);hero.root.position.set(0,0,3.2);heroHealth=100;hero.attack=0;ended=false;
+ updateHUD();announce(r.boss,r.desc);
+}
+function attack(type){
+ if(paused||ended||hero.attack>0)return;
+ hero.attack=type==='kick'?.65:.42;
+ const distance=hero.root.position.distanceTo(boss.root.position);
+ const toward=new THREE.Vector3().subVectors(boss.root.position,hero.root.position).normalize();
+ const forward=new THREE.Vector3(0,0,-1).applyQuaternion(hero.root.quaternion);
+ const facing=forward.dot(toward);
+ if(distance<3.0&&facing>.12){
+   let damage=type==='kick'?19:13;if(level>1)damage+=level*2;
+   boss.health=Math.max(0,boss.health-damage);energy=Math.min(100,energy+(type==='kick'?16:11));comboCount++;comboTimer=1.25;
+   boss.hitFlash=.22;boss.root.position.addScaledVector(toward,.25);
+   showCombo(comboCount>1?`${comboCount} HIT COMBO`:(type==='kick'?'POWER KICK':'JADE STRIKE'));
+   if(boss.health<=0)winRound();
+ }else{showCombo(type==='kick'?'WHIFF!':'TOO FAR');}
+ updateHUD();
+}
+function special(){
+ if(paused||ended||energy<60){showCombo('CHI NEEDS 60%');return}
+ energy-=60;const d=hero.root.position.distanceTo(boss.root.position);
+ if(d<5){boss.health=Math.max(0,boss.health-38-level*3);boss.hitFlash=.35;showCombo('DRAGON CHI BLAST!');if(boss.health<=0)winRound()}else showCombo('CHI BLAST MISSED');
+ updateHUD();
+}
+function winRound(){
+ ended=true;boss.root.visible=false;level++;energy=Math.min(100,energy+35);
+ $('#resultSymbol').textContent='✦';$('#resultEyebrow').textContent=round===4?'THE VALLEY IS SAFE':'TRIAL COMPLETE';$('#resultTitle').textContent=round===4?'DRAGON WARRIOR!':'VICTORY!';
+ $('#resultText').textContent=round===4?'You mastered the Dragon path. The valley celebrates its hero.':`You defeated ${rounds[round].boss}. ${rounds[round+1].power} is now within reach.`;
+ $('#nextBtn').textContent=round===4?'PLAY AGAIN':'NEXT ROUND';$('#resultOverlay').classList.remove('hidden');updateHUD();
+}
+function takeDamage(amount){if(hero.block){amount*=.22;showCombo('BLOCKED!')}heroHealth=Math.max(0,heroHealth-amount);hero.hitFlash=.2;updateHUD();if(heroHealth<=0){ended=true;$('#resultSymbol').textContent='↻';$('#resultEyebrow').textContent='THE JOURNEY CONTINUES';$('#resultTitle').textContent='TRY AGAIN';$('#resultText').textContent='Train your timing and return to the arena.';$('#nextBtn').textContent='RETRY ROUND';$('#resultOverlay').classList.remove('hidden')}}
+function doAction(a){if(a==='punch'||a==='kick')attack(a);if(a==='special')special();if(a==='jump'&&hero.root.position.y<.05)hero.vy=7.2;if(a==='block'){hero.block=true;}}}
+
+function bindControls(){
+ addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.repeat)return;const k=e.key.toLowerCase();if(k==='j')attack('punch');if(k==='k')attack('kick');if(k===' ')special();if(k==='l')hero.block=true;if(k==='escape')togglePause()});
+ addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key.toLowerCase()==='l')hero.block=false});
+ document.querySelectorAll('[data-hold]').forEach(b=>{const a=b.dataset.hold;const on=e=>{e.preventDefault();moveTouch[a]=true};const off=e=>{e.preventDefault();moveTouch[a]=false};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off))});
+ document.querySelectorAll('[data-action]').forEach(b=>{const a=b.dataset.action;b.addEventListener('pointerdown',e=>{e.preventDefault();if(a==='block'){hero.block=true}else doAction(a)});b.addEventListener('pointerup',()=>{if(a==='block')hero.block=false});b.addEventListener('pointercancel',()=>{if(a==='block')hero.block=false})});
+}
+function togglePause(){paused=!paused;$('#pauseOverlay').classList.toggle('hidden',!paused)}
+$('#pauseBtn').addEventListener('click',togglePause);$('#resumeBtn').addEventListener('click',togglePause);
+$('#nextBtn').addEventListener('click',()=>{$('#resultOverlay').classList.add('hidden');if(round===4){round=0;level=1;energy=0;heroHealth=100}else round++;setRound()});
+bindControls();setRound();
+hero.vy=0;
+let clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);const t=clock.elapsedTime;
+ if(!paused){
+  // player movement relative to arena camera
+  let ix=(keys.d||keys.arrowright||moveTouch.right?1:0)-(keys.a||keys.arrowleft||moveTouch.left?1:0);
+  let iz=(keys.s||keys.arrowdown||moveTouch.back?1:0)-(keys.w||keys.arrowup||moveTouch.forward?1:0);
+  const moving=Math.hypot(ix,iz)>.08;
+  if(moving&&!ended){const len=Math.hypot(ix,iz);ix/=len;iz/=len;hero.root.position.x+=ix*4.1*dt;hero.root.position.z+=iz*4.1*dt;hero.root.position.x=THREE.MathUtils.clamp(hero.root.position.x,-6,6);hero.root.position.z=THREE.MathUtils.clamp(hero.root.position.z,-6,7);hero.root.rotation.y=Math.atan2(ix,-iz)}
+  hero.vy-=18*dt;hero.root.position.y+=hero.vy*dt;if(hero.root.position.y<0){hero.root.position.y=0;hero.vy=0}
+  const movingBob=moving?Math.sin(t*12)*.045:Math.sin(t*2)*.018;
+  hero.rig.position.y=movingBob+(hero.vy>0?.08:0);
+  hero.rig.rotation.z=moving?Math.sin(t*10)*.025:0;
+  hero.head.rotation.y=Math.sin(t*1.1)*.035;
+  hero.arms.forEach((a,i)=>{const side=a.side;a.arm.rotation.x=hero.attack>0?(i===0?-.85:.35):Math.sin(t*5+i*Math.PI)*.04;a.arm.rotation.z=hero.block?side*.85:(hero.attack>0?side*.18:0)});
+  hero.legs.forEach((l,i)=>l.rotation.x=moving?Math.sin(t*12+i*Math.PI)*.55:0);
+  if(hero.attack>0)hero.attack=Math.max(0,hero.attack-dt);
+  if(hero.hitFlash>0)hero.hitFlash-=dt;
+  hero.block=hero.block||keys.l;
+  if(!ended&&boss.root.visible){
+    const diff=new THREE.Vector3().subVectors(hero.root.position,boss.root.position);diff.y=0;const dist=diff.length();
+    if(dist>1.8){const dir=diff.normalize();boss.root.position.addScaledVector(dir,Math.min(1.35*dt,dist-1.75));boss.root.rotation.y=Math.atan2(-dir.x,dir.z)}
+    boss.rig.position.y=Math.sin(t*3)*.025;
+    boss.arms.forEach((a,i)=>a.rotation.x=Math.sin(t*3+i)*.07);
+    boss.attack-=dt;
+    if(dist<2.0&&boss.attack<=0){takeDamage(8+round*1.2);boss.attack=1.45}
+  }
+  if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0)comboCount=0}
+  // camera tracks hero while keeping arena readable
+  const desired=new THREE.Vector3(hero.root.position.x*.35,5.2,hero.root.position.z+10.4);
+  camera.position.lerp(desired,.055);const look=new THREE.Vector3(hero.root.position.x*.15,1.45,hero.root.position.z-1.4);camera.lookAt(look);
+  arena.dust.rotation.y=t*.012;
+ }
+ renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+setTimeout(()=>{const l=$('#loading');l.style.opacity='0';setTimeout(()=>l.remove(),750);},800);
