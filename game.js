@@ -40,12 +40,82 @@ function makeArena(){
  for(let i=0;i<24;i++){const a=i*Math.PI/12;const line=mesh(new THREE.BoxGeometry(.035,.012,14),mat(0x6b6d5f),scene,[0,-.075,0]);line.rotation.y=a;}
  // distant mountain silhouettes
  for(let i=0;i<9;i++){const x=(i-4)*5.2;const h=5+((i*7)%5);const m=mesh(new THREE.ConeGeometry(4.5,h,5),mat(i%2?0x526d65:0x62796c),scene,[x,h*.42,-23-(i%3)*3]);m.rotation.y=i*.6}
- // temple rear structure
- const temple=group(scene,[0,0,-13]);
- box(temple,mats.wood,[0,2.1,0],[13,4.2,1.2]);
- box(temple,mat(0x8e3d30),[0,4.55,0],[15,.32,2]);
- const roof=mesh(new THREE.ConeGeometry(8.4,2.2,4),mat(0x293e3a),temple,[0,5.65,0]);roof.rotation.y=Math.PI/4;roof.scale.z=.42;
- for(let x of [-5.4,-3.6,3.6,5.4]){cylinder(temple,mat(0x4d3025),[x,2.2,.7],.18,.18,4.3);cylinder(temple,mats.gold,[x,4.35,.7],.23,.23,.13)}
+
+function makeArena() {
+    // Main floor
+    const floor = mesh(
+        new THREE.CircleGeometry(15, 96),
+        mat(0x827c69),
+        scene,
+        [0, -0.12, 0]
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+
+    // Central arena disk
+    const disk = mesh(
+        new THREE.CircleGeometry(7.5, 96),
+        mat(0xb9a47c),
+        scene,
+        [0, -0.095, 0]
+    );
+    disk.rotation.x = -Math.PI / 2;
+
+    // Gold border ring
+    const ring = mesh(
+        new THREE.RingGeometry(6.9, 7.12, 96),
+        mats.gold,
+        scene,
+        [0, -0.093, 0]
+    );
+    ring.rotation.x = -Math.PI / 2;
+
+    // Decorative gold blocks
+    for (let i = 0; i < 16; i++) {
+        const a = i * Math.PI / 8;
+        const p = group(scene, [
+            Math.cos(a) * 7.02,
+            -0.088,
+            Math.sin(a) * 7.02
+        ]);
+
+        mesh(
+            new THREE.BoxGeometry(0.11, 0.035, 0.11),
+            mats.gold,
+            p,
+            [0, 0, 0]
+        );
+    }
+
+    // Stone paving seams
+    for (let i = 0; i < 24; i++) {
+        const a = i * Math.PI / 12;
+
+        const line = mesh(
+            new THREE.BoxGeometry(0.035, 0.012, 14),
+            mat(0x6b6d5f),
+            scene,
+            [0, -0.089, 0]
+        );
+
+        line.rotation.y = a;
+    }
+
+    // Distant mountain silhouettes
+    for (let i = 0; i < 9; i++) {
+        const x = (i - 4) * 5.2;
+        const h = 5 + ((i * 7) % 5);
+
+        const m = mesh(
+            new THREE.ConeGeometry(4.5, h, 5),
+            mat(i % 2 ? 0x526d65 : 0x62796c),
+            scene,
+            [x, h * 0.42, -23 - (i % 3) * 3]
+        );
+
+        m.rotation.y = i * 0.6;
+    }
+}
  // lanterns and bamboo clumps
  for(let side of [-1,1])for(let i=0;i<4;i++){let x=side*(9+i*.9),z=-4-i*4;const trunk=cylinder(scene,mat(0x61764b),[x,3,z],.09,.14,6);for(let j=0;j<7;j++){const leaf=sphere(scene,mats.leaf,[x+(Math.sin(j*3+i)*.7),4.2+j*.32,z+Math.cos(j*2)*.4],[.16,.65,.12]);leaf.rotation.z=(j%2?-.5:.5)}}
  // lanterns
