@@ -29,3 +29,10 @@ Notes:
 - Three.js and Google Fonts load from CDNs, so an internet connection is required.
 - The first version uses generated in-code character geometry, not film assets or captured animation.
 - For public commercial release, use original characters and licensed assets.
+
+PHASE 2 UPDATE:
+- Added punch and kick pose animation with torso/limb motion.
+- Added impact sparks and expanding shock ring effects.
+- Added Chi Blast beam/orb visual effect.
+- Added distinct color palettes for each boss round.
+- Added enemy attack telegraph and hit impact particles.
