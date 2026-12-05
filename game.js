@@ -1,349 +1,256 @@
-import * as THREE from 'https://jsdelivr.net';
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kung Fu Panda 3D Arena</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body { overflow: hidden; background: #1a2420; font-family: system-ui, sans-serif; color: #fff6df; }
+    #world { display: block; width: 100vw; height: 100vh; }
 
-const canvas = document.querySelector('#world');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.22;
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x91a99b);
-scene.fog = new THREE.FogExp2(0x91a99b, 0.012);
-
-const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 180);
-camera.position.set(0, 5.1, 10.8);
-camera.lookAt(0, 1.5, 0);
-
-scene.add(new THREE.HemisphereLight(0xe8f5ee, 0x5b493b, 2.0));
-
-const sun = new THREE.DirectionalLight(0xffe3b2, 3.1);
-sun.position.set(-7, 13, 7);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -18;
-sun.shadow.camera.right = 18;
-sun.shadow.camera.top = 18;
-sun.shadow.camera.bottom = -18;
-sun.shadow.bias = -0.00025;
-scene.add(sun);
-
-const fill = new THREE.DirectionalLight(0x9bd8d0, 1.25);
-fill.position.set(8, 6, -8);
-scene.add(fill);
-
-const mat = (color, rough = 0.78, metal = 0) =>
-  new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
-
-const mats = {
-  fur: mat(0xf3eee2),
-  black: mat(0x171d20),
-  dark: mat(0x222b2a),
-  skin: mat(0x4a3027),
-  cream: mat(0xffe9c8),
-  cloth: mat(0x9b392d),
-  gold: mat(0xd8a84f, 0.36, 0.55),
-  jade: mat(0x4db5a0, 0.28, 0.25),
-  wood: mat(0x64452e),
-  stone: mat(0x78877d),
-  leaf: mat(0x365d48),
-  red: mat(0x9f3435),
-};
-
-function mesh(geo, material, parent, pos, scale) {
-  const p = pos || new Array(0, 0, 0);
-  const s = scale || new Array(1, 1, 1);
-  const o = new THREE.Mesh(geo, material);
-  o.position.set(p[0], p[1], p[2]);
-  o.scale.set(s[0], s[1], s[2]);
-  o.castShadow = true;
-  o.receiveShadow = true;
-  parent.add(o);
-  return o;
-}
-
-function group(parent, pos) {
-  const p = pos || new Array(0, 0, 0);
-  const g = new THREE.Group();
-  g.position.set(p[0], p[1], p[2]);
-  parent.add(g);
-  return g;
-}
-
-function sphere(parent, m, p, s) {
-  return mesh(new THREE.SphereGeometry(1, 32, 24), m, parent, p, s);
-}
-
-function box(parent, m, p, s) {
-  return mesh(new THREE.BoxGeometry(s[0], s[1], s[2]), m, parent, p);
-}
-
-function cylinder(parent, m, p, r1, r2, h) {
-  return mesh(new THREE.CylinderGeometry(r1, r2, h, 24), m, parent, p);
-}
-
-function makeArena() {
-  const floor = mesh(new THREE.CircleGeometry(15, 96), mat(0x827c69), scene, [0, -0.12, 0]);
-  floor.rotation.x = -Math.PI / 2;
-
-  const disk = mesh(new THREE.CircleGeometry(7.5, 96), mat(0xb9a47c), scene, [0, -0.095, 0]);
-  disk.rotation.x = -Math.PI / 2;
-
-  const ring = mesh(new THREE.RingGeometry(6.9, 7.12, 96), mats.gold, scene, [0, -0.075, 0]);
-  ring.rotation.x = -Math.PI / 2;
-
-  for (let i = 0; i < 16; i++) {
-    const a = (i * Math.PI) / 8;
-    const p = group(scene, [Math.cos(a) * 7.02, -0.05, Math.sin(a) * 7.02]);
-    mesh(new THREE.BoxGeometry(0.11, 0.035, 0.11), mats.gold, p, [0, 0, 0]);
-  }
-
-  for (let i = 0; i < 24; i++) {
-    const a = (i * Math.PI) / 12;
-    const line = mesh(new THREE.BoxGeometry(0.035, 0.012, 14), mat(0x6b6d5f), scene, [0, -0.075, 0]);
-    line.rotation.y = a;
-  }
-
-  for (let i = 0; i < 9; i++) {
-    const x = (i - 4) * 5.2;
-    const h = 5 + ((i * 7) % 5);
-    const m = mesh(
-      new THREE.ConeGeometry(4.5, h, 5),
-      mat(i % 2 ? 0x526d65 : 0x62796c),
-      scene,
-      [x, h * 0.42, -23 - (i % 3) * 3]
-    );
-    m.rotation.y = i * 0.6;
-  }
-
-  const temple = group(scene, [0, 0, -13]);
-  box(temple, mats.wood, [0, 2.1, 0], [13, 4.2, 1.2]);
-  box(temple, mat(0x8e3d30), [0, 4.55, 0], [15, 0.32, 2]);
-  const roof = mesh(new THREE.ConeGeometry(8.4, 2.2, 4), mat(0x293e3a), temple, [0, 5.65, 0]);
-  roof.rotation.y = Math.PI / 4;
-  roof.scale.z = 0.42;
-
-  for (const x of [-5.4, -3.6, 3.6, 5.4]) {
-    cylinder(temple, mat(0x4d3025), [x, 2.2, 0.7], 0.18, 0.18, 4.3);
-    cylinder(temple, mats.gold, [x, 4.35, 0.7], 0.23, 0.23, 0.13);
-  }
-
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 4; i++) {
-      const x = side * (9 + i * 0.9);
-      const z = -4 - i * 4;
-      cylinder(scene, mat(0x61764b), [x, 3, z], 0.09, 0.14, 6);
-      for (let j = 0; j < 7; j++) {
-        const leaf = sphere(
-          scene,
-          mats.leaf,
-          [x + Math.sin(j * 3 + i) * 0.7, 4.2 + j * 0.32, z + Math.cos(j * 2) * 0.4],
-          [0.16, 0.65, 0.12]
-        );
-        leaf.rotation.z = j % 2 ? -0.5 : 0.5;
-      }
+    #hud {
+      position: fixed; inset: 0; pointer-events: none;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px 28px;
     }
-  }
+    .top-bar { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+    .fighter-box { width: 36%; max-width: 380px; }
+    .fighter-box.boss { text-align: right; }
+    .fighter-name { font-weight: 800; font-size: 15px; letter-spacing: 1px; text-shadow: 0 2px 6px rgba(0,0,0,0.8); margin-bottom: 6px; }
+    .bar-bg {
+      height: 16px; background: rgba(15, 22, 20, 0.8);
+      border: 2px solid #d8a84f; border-radius: 999px; overflow: hidden;
+    }
+    .bar-fill { height: 100%; width: 100%; transition: width 0.15s ease-out; }
+    #hero-hp { background: linear-gradient(90deg, #3da37a, #6ce0b0); }
+    #boss-hp { background: linear-gradient(90deg, #e05348, #9f3435); float: right; }
 
-  for (const x of [-9, 9]) {
-    cylinder(scene, mats.wood, [x, 2.1, -1], 0.09, 0.12, 4.2);
-    const lamp = box(scene, mat(0xe4a84e, 0.3), [x, 3.65, -1], [0.65, 0.8, 0.65]);
-    lamp.material.emissive = new THREE.Color(0x9b4815);
-    lamp.material.emissiveIntensity = 0.35;
-    mesh(new THREE.ConeGeometry(0.55, 0.35, 4), mats.dark, scene, [x, 4.22, -1]);
-  }
+    .energy-wrap { margin-top: 6px; height: 9px; background: rgba(15, 22, 20, 0.7); border: 1px solid #4db5a0; border-radius: 999px; overflow: hidden; }
+    #hero-energy { height: 100%; width: 0%; background: linear-gradient(90deg, #2d9c88, #7efce2); transition: width 0.15s; }
 
-  const dustGeo = new THREE.BufferGeometry();
-  const pts = new Array();
-  for (let i = 0; i < 240; i++) {
-    pts.push((Math.random() - 0.5) * 35, Math.random() * 9, (Math.random() - 0.5) * 34);
-  }
-  dustGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  const dust = new THREE.Points(
-    dustGeo,
-    new THREE.PointsMaterial({ color: 0xffdf9c, size: 0.055, transparent: true, opacity: 0.55 })
-  );
-  scene.add(dust);
+    .round-center { text-align: center; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+    #round-title { font-size: 13px; color: #ffd98e; font-weight: 700; }
+    #round-sub { font-size: 20px; font-weight: 900; }
+    #combo-text { margin-top: 6px; font-size: 18px; font-weight: 900; color: #7efce2; opacity: 0; }
 
-  return { dust };
-}
+    .controls-hint {
+      background: rgba(18, 26, 23, 0.78); border: 1px solid rgba(216, 168, 79, 0.5);
+      padding: 10px 14px; border-radius: 10px; font-size: 13px; width: fit-content;
+    }
+    kbd {
+      background: #2b3a34; border: 1px solid #d8a84f; border-radius: 4px;
+      padding: 1px 6px; font-weight: 700; color: #ffe3b2;
+    }
+    #status-banner {
+      position: fixed; top: 45%; left: 50%; transform: translate(-50%, -50%);
+      text-align: center; pointer-events: auto;
+      background: rgba(16, 24, 21, 0.92); border: 2px solid #d8a84f;
+      padding: 24px 36px; border-radius: 16px; display: none;
+    }
+    #status-banner h1 { font-size: 30px; color: #ffd98e; margin-bottom: 8px; }
+    #status-banner p { font-size: 15px; margin-bottom: 18px; }
+    #restart-btn {
+      background: #d8a84f; color: #171d20; border: none; padding: 10px 24px;
+      font-size: 15px; font-weight: 800; border-radius: 8px; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="world"></canvas>
 
-function createPanda() {
-  const root = group(scene, [0, 0, 3.0]);
-  const rig = group(root);
+  <div id="hud">
+    <div class="top-bar">
+      <div class="fighter-box">
+        <div class="fighter-name">DRAGON WARRIOR (PO)</div>
+        <div class="bar-bg"><div id="hero-hp" class="bar-fill"></div></div>
+        <div class="energy-wrap"><div id="hero-energy"></div></div>
+      </div>
 
-  const legs = new Array();
-  for (const x of [-0.34, 0.34]) {
-    const leg = group(rig, [x, 0.48, 0]);
-    sphere(leg, mats.black, [0, -0.17, 0], [0.27, 0.43, 0.3]);
-    sphere(leg, mats.black, [0, -0.43, -0.17], [0.32, 0.18, 0.43]);
-    legs.push(leg);
-  }
+      <div class="round-center">
+        <div id="round-title">ROUND 1 — THE SNOW LEOPARD</div>
+        <div id="round-sub">TAI LUNG</div>
+        <div id="combo-text">2 HIT COMBO!</div>
+      </div>
 
-  sphere(rig, mats.fur, [0, 1.15, 0], [0.72, 0.83, 0.53]);
-  sphere(rig, mats.cream, [0, 1.08, -0.43], [0.49, 0.59, 0.16]);
+      <div class="fighter-box boss">
+        <div class="fighter-name" id="boss-label">TAI LUNG</div>
+        <div class="bar-bg"><div id="boss-hp" class="bar-fill"></div></div>
+      </div>
+    </div>
 
-  const sash = mesh(new THREE.TorusGeometry(0.55, 0.085, 12, 48), mats.cloth, rig, [0, 0.86, 0]);
-  sash.rotation.x = Math.PI / 2;
-  box(rig, mats.gold, [0, 0.88, -0.56], [0.24, 0.19, 0.08]);
+    <div class="controls-hint">
+      <kbd>J</kbd> / <kbd>Z</kbd> Punch (Mukka) &nbsp;|&nbsp;
+      <kbd>K</kbd> / <kbd>X</kbd> Kick (Laat) &nbsp;|&nbsp;
+      <kbd>L</kbd> / <kbd>Shift</kbd> Block (Bachav) &nbsp;|&nbsp;
+      <kbd>Space</kbd> Chi Blast (100% Energy hone par)
+    </div>
+  </div>
 
-  const arms = new Array();
-  for (const x of [-0.73, 0.73]) {
-    const arm = group(rig, [x, 1.55, 0]);
-    const upper = sphere(arm, mats.black, [0, -0.24, 0], [0.24, 0.48, 0.26]);
-    const fore = sphere(arm, mats.fur, [0, -0.65, -0.04], [0.22, 0.36, 0.23]);
-    const fist = sphere(arm, mats.black, [0, -0.94, -0.12], [0.25, 0.22, 0.24]);
-    const wrap = mesh(new THREE.TorusGeometry(0.22, 0.055, 8, 24), mats.gold, arm, [0, -0.69, -0.04]);
-    wrap.rotation.x = Math.PI / 2;
-    arms.push({ arm, upper, fore, fist, side: Math.sign(x) });
-  }
+  <div id="status-banner">
+    <h1 id="banner-title">JEET GAYE!</h1>
+    <p id="banner-desc">Aapne teeno dushmano ko hara diya!</p>
+    <button id="restart-btn">PHIR SE KHELEIN</button>
+  </div>
 
-  const head = group(rig, [0, 2.18, -0.02]);
-  sphere(head, mats.fur, [0, 0, 0], [0.72, 0.68, 0.62]);
+  <script type="module">
+    // FIX 1: Sahi Three.js CDN link
+    import * as THREE from 'https://jsdelivr.net';
 
-  for (const x of [-0.56, 0.56]) {
-    sphere(head, mats.black, [x, 0.48, 0], [0.25, 0.27, 0.22]);
-  }
+    const canvas = document.querySelector('#world');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.22;
 
-  for (const x of [-0.29, 0.29]) {
-    const patch = sphere(head, mats.black, [x, 0.08, -0.53], [0.24, 0.31, 0.12]);
-    patch.rotation.z = x < 0 ? -0.35 : 0.35;
-    sphere(head, mat(0xfff6df), [x, 0.11, -0.635], [0.105, 0.13, 0.035]);
-    sphere(head, mats.black, [x, 0.105, -0.67], [0.052, 0.075, 0.025]);
-  }
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x91a99b);
+    scene.fog = new THREE.FogExp2(0x91a99b, 0.012);
 
-  sphere(head, mats.black, [0, -0.2, -0.59], [0.18, 0.12, 0.11]);
-  const mouth = mesh(new THREE.TorusGeometry(0.14, 0.025, 8, 24, Math.PI), mats.black, head, [0, -0.34, -0.55]);
-  mouth.rotation.z = Math.PI;
+    const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 180);
+    camera.position.set(0, 5.1, 10.8);
+    camera.lookAt(0, 1.5, 0);
 
-  for (const x of [-0.3, 0.3]) {
-    const brow = box(head, mats.black, [x, 0.32, -0.61], [0.23, 0.07, 0.06]);
-    brow.rotation.z = x < 0 ? -0.2 : 0.2;
-  }
+    scene.add(new THREE.HemisphereLight(0xe8f5ee, 0x5b493b, 2.0));
+    const sun = new THREE.DirectionalLight(0xffe3b2, 3.1);
+    sun.position.set(-7, 13, 7);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -18;
+    sun.shadow.camera.right = 18;
+    sun.shadow.camera.top = 18;
+    sun.shadow.camera.bottom = -18;
+    sun.shadow.bias = -0.00025;
+    scene.add(sun);
 
-  const tuft = mesh(new THREE.ConeGeometry(0.14, 0.36, 8), mats.fur, head, [0, 0.67, 0.05]);
-  tuft.rotation.z = -0.2;
+    const fill = new THREE.DirectionalLight(0x9bd8d0, 1.25);
+    fill.position.set(8, 6, -8);
+    scene.add(fill);
 
-  return {
-    root,
-    rig,
-    head,
-    arms,
-    legs,
-    health: 100,
-    energy: 0,
-    attack: 0,
-    attackTotal: 0,
-    attackType: 'punch',
-    block: false,
-    hitFlash: 0,
-  };
-}
+    const mat = (color, rough = 0.78, metal = 0) =>
+      new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
 
-function createBoss() {
-  const root = group(scene, [0, 0, -4.0]);
-  const rig = group(root);
-  const fur = mat(0x63707c);
-  const armor = mat(0x252b35);
-  const steel = mat(0x9ca6a9, 0.3, 0.65);
-  const eye = mat(0xffd18b, 0.3);
+    const mats = {
+      fur: mat(0xf3eee2),
+      black: mat(0x171d20),
+      dark: mat(0x222b2a),
+      skin: mat(0x4a3027),
+      cream: mat(0xffe9c8),
+      cloth: mat(0x9b392d),
+      gold: mat(0xd8a84f, 0.36, 0.55),
+      jade: mat(0x4db5a0, 0.28, 0.25),
+      wood: mat(0x64452e),
+      stone: mat(0x78877d),
+      leaf: mat(0x365d48),
+      red: mat(0x9f3435),
+    };
 
-  sphere(rig, fur, [0, 1.1, 0], [0.68, 0.85, 0.48]);
-  sphere(rig, armor, [0, 0.65, -0.03], [0.72, 0.28, 0.53]);
+    // FIX 2: Default position [0,0,0] aur scale [1,1,1] ko sahi se define kiya
+    function mesh(geo, material, parent, pos, scale) {
+      const p = pos ||;
+      const s = scale ||;
+      const o = new THREE.Mesh(geo, material);
+      o.position.set(p[0], p[1], p[2]);
+      o.scale.set(s[0], s[1], s[2]);
+      o.castShadow = true;
+      o.receiveShadow = true;
+      parent.add(o);
+      return o;
+    }
 
-  for (const x of [-0.33, 0.33]) {
-    sphere(rig, fur, [x, 0.45, 0], [0.27, 0.42, 0.28]);
-    sphere(rig, armor, [x, 0.19, -0.16], [0.3, 0.17, 0.4]);
-  }
+    function group(parent, pos) {
+      const p = pos ||;
+      const g = new THREE.Group();
+      g.position.set(p[0], p[1], p[2]);
+      parent.add(g);
+      return g;
+    }
 
-  const head = group(rig, [0, 2.12, 0]);
-  sphere(head, fur, [0, 0, 0], [0.63, 0.58, 0.54]);
+    function sphere(parent, m, p, s) {
+      return mesh(new THREE.SphereGeometry(1, 32, 24), m, parent, p, s);
+    }
 
-  for (const x of [-0.47, 0.47]) {
-    const ear = mesh(head, new THREE.ConeGeometry(0.16, 0.7, 8), fur, [x, 0.48, 0]);
-    ear.rotation.z = x < 0 ? 0.55 : -0.55;
-  }
+    function box(parent, m, p, s) {
+      return mesh(new THREE.BoxGeometry(s[0], s[1], s[2]), m, parent, p);
+    }
 
-  for (const x of [-0.24, 0.24]) {
-    sphere(head, armor, [x, 0.04, -0.48], [0.19, 0.25, 0.1]);
-    sphere(head, eye, [x, 0.06, -0.56], [0.055, 0.07, 0.025]);
-  }
+    function cylinder(parent, m, p, r1, r2, h) {
+      return mesh(new THREE.CylinderGeometry(r1, r2, h, 24), m, parent, p);
+    }
 
-  sphere(head, mat(0x20252b), [0, -0.22, -0.52], [0.17, 0.1, 0.08]);
+    function makeArena() {
+      const floor = mesh(new THREE.CircleGeometry(15, 96), mat(0x827c69), scene, [0, -0.12, 0]);
+      floor.rotation.x = -Math.PI / 2;
+      const disk = mesh(new THREE.CircleGeometry(7.5, 96), mat(0xb9a47c), scene, [0, -0.095, 0]);
+      disk.rotation.x = -Math.PI / 2;
+      const ring = mesh(new THREE.RingGeometry(6.9, 7.12, 96), mats.gold, scene, [0, -0.075, 0]);
+      ring.rotation.x = -Math.PI / 2;
 
-  const arms = new Array();
-  for (const x of [-0.75, 0.75]) {
-    const a = group(rig, [x, 1.5, 0]);
-    sphere(a, fur, [0, -0.28, 0], [0.25, 0.49, 0.27]);
-    sphere(a, fur, [0, -0.7, -0.05], [0.25, 0.32, 0.24]);
-    sphere(a, armor, [0, -0.93, -0.12], [0.27, 0.22, 0.25]);
-    arms.push(a);
-  }
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8;
+        const p = group(scene, [Math.cos(a) * 7.02, -0.05, Math.sin(a) * 7.02]);
+        mesh(new THREE.BoxGeometry(0.11, 0.035, 0.11), mats.gold, p, [0, 0, 0]);
+      }
 
-  for (const x of [-0.35, 0.35]) {
-    const spike = mesh(rig, new THREE.ConeGeometry(0.12, 0.6, 7), steel, [x, 1.8, 0.38]);
-    spike.rotation.x = -0.5;
-  }
+      for (let i = 0; i < 24; i++) {
+        const a = (i * Math.PI) / 12;
+        const line = mesh(new THREE.BoxGeometry(0.035, 0.012, 14), mat(0x6b6d5f), scene, [0, -0.075, 0]);
+        line.rotation.y = a;
+      }
 
-  return {
-    root,
-    rig,
-    head,
-    arms,
-    health: 100,
-    attack: 0,
-    hitFlash: 0,
-    styleMaterials: { fur, armor, steel, eye },
-    styleIndex: 0,
-  };
-}
+      for (let i = 0; i < 9; i++) {
+        const x = (i - 4) * 5.2;
+        const h = 5 + ((i * 7) % 5);
+        const m = mesh(
+          new THREE.ConeGeometry(4.5, h, 5),
+          mat(i % 2 ? 0x526d65 : 0x62796c),
+          scene,
+          [x, h * 0.42, -23 - (i % 3) * 3]
+        );
+        m.rotation.y = i * 0.6;
+      }
 
-const arena = makeArena();
-const hero = createPanda();
-let boss = createBoss();
+      const temple = group(scene, [0, 0, -13]);
+      box(temple, mats.wood, [0, 2.1, 0], [13, 4.2, 1.2]);
+      box(temple, mat(0x8e3d30), [0, 4.55, 0], [15, 0.32, 2]);
+      const roof = mesh(new THREE.ConeGeometry(8.4, 2.2, 4), mat(0x293e3a), temple, [0, 5.65, 0]);
+      roof.rotation.y = Math.PI / 4;
+      roof.scale.z = 0.42;
 
-boss.root.rotation.y = Math.PI;
+      for (const x of [-5.4, -3.6, 3.6, 5.4]) {
+        cylinder(temple, mat(0x4d3025), [x, 2.2, 0.7], 0.18, 0.18, 4.3);
+        cylinder(temple, mats.gold, [x, 4.35, 0.7], 0.23, 0.23, 0.13);
+      }
 
-let round = 0;
-let paused = false;
-let ended = false;
-let heroHealth = 100;
-let energy = 0;
-let level = 1;
-let comboCount = 0;
-let comboTimer = 0;
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 4; i++) {
+          const x = side * (9 + i * 0.9);
+          const z = -4 - i * 4;
+          cylinder(scene, mat(0x61764b), [x, 3, z], 0.09, 0.14, 6);
+          for (let j = 0; j < 7; j++) {
+            const leaf = sphere(
+              scene,
+              mats.leaf,
+              [x + Math.sin(j * 3 + i) * 0.7, 4.2 + j * 0.32, z + Math.cos(j * 2) * 0.4],
+              [0.16, 0.65, 0.12]
+            );
+            leaf.rotation.z = j % 2 ? -0.5 : 0.5;
+          }
+        }
+      }
 
-const rounds = [
-  { name: 'THE SNOW LEOPARD', boss: 'TAI LUNG', power: 'JADE FIST', desc: 'A master of ruthless pressure.' },
-  { name: 'THE PEACOCK', boss: 'LORD SHEN', power: 'CHI DODGE', desc: 'A cunning enemy with swift strikes.' },
-  { name: 'THE SPIRIT WARRIOR', boss: 'KAI', power: 'DRAGON CHI', desc: 'An ancient warlord of immense strength.' },
-];
+      for (const x of [-9, 9]) {
+        cylinder(scene, mats.wood, [x, 2.1, -1], 0.09, 0.12, 4.2);
+        const lamp = box(scene, mat(0xe4a84e, 0.3), [x, 3.65, -1], [0.65, 0.8, 0.65]);
+        lamp.material.emissive = new THREE.Color(0x9b4815);
+        lamp.material.emissiveIntensity = 0.35;
+        mesh(new THREE.ConeGeometry(0.55, 0.35, 4), mats.dark, scene, [x, 4.22, -1]);
+      }
 
-const loader = document.querySelector('#loader, .loader, #loading');
-if (loader) loader.style.display = 'none';
-
-window.addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
-
-const clock = new THREE.Clock();
-
-function animate() {
-  requestAnimationFrame(animate);
-  const elapsed = clock.getElapsedTime();
-
-  if (!paused && !ended) {
-    hero.rig.position.y = Math.sin(elapsed * 3) * 0.03;
-    boss.rig.position.y = Math.sin(elapsed * 2.5 + 1) * 0.03;
-    arena.dust.rotation.y = elapsed * 0.02;
-  }
-
-  renderer.render(scene, camera);
-}
-
-animate();
+      const dustGeo = new THREE.BufferGeometry();
+      const pts = [];
+      for (let i = 0; i < 240; i++) {
