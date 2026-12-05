@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101a26"><title>Kung Fu Warrior — Rise of the Dragon</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="game">
+  <div id="topbar"><div class="brand">🐼 KUNG FU WARRIOR <small>RISE OF THE DRAGON</small></div><div class="round">ROUND <b id="roundNum">1</b> / 5 <span id="bossName">SNOW LEOPARD</span></div></div>
+  <div id="bars"><div class="barbox"><label>HERO</label><div class="bar"><i id="heroHealth"></i></div></div><div class="barbox enemybox"><label id="enemyLabel">BOSS</label><div class="bar"><i id="enemyHealth"></i></div></div></div>
+  <div id="centerMessage">DEFEAT THE BOSS!</div>
+  <div id="hint">WASD / ARROWS · SPACE JUMP · J PUNCH · K KICK</div>
+  <div id="controls"><div class="pad"><button data-key="w">▲</button><div><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div></div><div class="actions"><button data-key="jump">JUMP</button><button class="attack" data-key="punch">PUNCH</button><button class="attack kick" data-key="kick">KICK</button></div></div>
+  <div id="overlay"><div class="introcard"><div class="mark">🐼</div><h1>KUNG FU WARRIOR</h1><p>RISE OF THE DRAGON</p><p class="desc">Five battles. Five powers. Become the ultimate kung fu master.</p><button id="startBtn">START FIGHT</button><small>Best played in landscape mode</small></div></div>
+</div>
+<script type="module" src="game.js"></script>
+</body></html>
