@@ -318,3 +318,32 @@ let comboTimer = 0;
 
 const rounds = [
   { name: 'THE SNOW LEOPARD', boss: 'TAI LUNG', power: 'JADE FIST', desc: 'A master of ruthless pressure.' },
+  { name: 'THE PEACOCK', boss: 'LORD SHEN', power: 'CHI DODGE', desc: 'A cunning enemy with swift strikes.' },
+  { name: 'THE SPIRIT WARRIOR', boss: 'KAI', power: 'DRAGON CHI', desc: 'An ancient warlord of immense strength.' },
+];
+
+const loader = document.querySelector('#loader, .loader, #loading');
+if (loader) loader.style.display = 'none';
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const elapsed = clock.getElapsedTime();
+
+  if (!paused && !ended) {
+    hero.rig.position.y = Math.sin(elapsed * 3) * 0.03;
+    boss.rig.position.y = Math.sin(elapsed * 2.5 + 1) * 0.03;
+    arena.dust.rotation.y = elapsed * 0.02;
+  }
+
+  renderer.render(scene, camera);
+}
+
+animate();
