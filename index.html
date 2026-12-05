@@ -1,19 +1,70 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#101a26"><title>Kung Fu Warrior — Rise of the Dragon</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111827">
+<title>Dragon Panda — Rise of the Dragon</title>
 <link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
+<div id="loading"><div class="loader-mark">🐼</div><div class="loader-title">DRAGON PANDA</div><div class="loader-sub">Preparing the Jade Valley...</div><div class="loader-track"><i></i></div></div>
 <div id="game">
-  <div id="topbar"><div class="brand">🐼 KUNG FU WARRIOR <small>RISE OF THE DRAGON</small></div><div class="round">ROUND <b id="roundNum">1</b> / 5 <span id="bossName">SNOW LEOPARD</span></div></div>
-  <div id="bars"><div class="barbox"><label>HERO</label><div class="bar"><i id="heroHealth"></i></div></div><div class="barbox enemybox"><label id="enemyLabel">BOSS</label><div class="bar"><i id="enemyHealth"></i></div></div></div>
-  <div id="centerMessage">DEFEAT THE BOSS!</div>
-  <div id="hint">WASD / ARROWS · SPACE JUMP · J PUNCH · K KICK</div>
-  <div id="controls"><div class="pad"><button data-key="w">▲</button><div><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div></div><div class="actions"><button data-key="jump">JUMP</button><button class="attack" data-key="punch">PUNCH</button><button class="attack kick" data-key="kick">KICK</button></div></div>
-  <div id="overlay"><div class="introcard"><div class="mark">🐼</div><h1>KUNG FU WARRIOR</h1><p>RISE OF THE DRAGON</p><p class="desc">Five battles. Five powers. Become the ultimate kung fu master.</p><button id="startBtn">START FIGHT</button><small>Best played in landscape mode</small></div></div>
+  <canvas id="world"></canvas>
+  <div class="vignette"></div>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">龍</span><div><b>DRAGON PANDA</b><small>RISE OF THE DRAGON</small></div></div>
+    <div class="round-pill"><span class="live-dot"></span><span id="roundName">ROUND 01 · THE SNOW LEOPARD</span></div>
+    <button id="pauseBtn" class="icon-btn" aria-label="Pause">Ⅱ</button>
+  </header>
+
+  <section class="hud">
+    <div class="fighter-card hero-card">
+      <div class="fighter-line"><span class="fighter-name">THE DRAGON WARRIOR</span><span class="level" id="level">LV. 01</span></div>
+      <div class="health-track"><i id="heroHealth"></i></div>
+      <div class="bar-caption"><span>HEALTH</span><b id="heroHealthText">100 / 100</b></div>
+      <div class="energy-track"><i id="heroEnergy"></i></div>
+      <div class="bar-caption"><span>CHI ENERGY</span><b id="energyText">0%</b></div>
+    </div>
+    <div class="boss-card fighter-card">
+      <div class="fighter-line"><span class="fighter-name" id="bossName">TAI LUNG</span><span class="boss-tag">BOSS</span></div>
+      <div class="health-track boss-health"><i id="bossHealth"></i></div>
+      <div class="bar-caption"><span>OPPONENT</span><b id="bossHealthText">100 / 100</b></div>
+    </div>
+  </section>
+
+  <div class="center-message" id="centerMessage"><strong>JADE VALLEY</strong><span>Defeat the challenger to unlock your next power</span></div>
+  <div class="combo" id="combo"></div>
+
+  <div class="bottom-left">
+    <div class="objective"><span class="objective-icon">✦</span><div><b id="objectiveTitle">FIRST TRIAL</b><small id="objectiveText">Face the challenger</small></div></div>
+    <div class="power-chip"><span>✧</span><div><b id="powerName">JADE FIST</b><small>UNLOCKED POWER</small></div></div>
+  </div>
+
+  <div class="controls">
+    <div class="move-pad">
+      <button class="move up" data-hold="forward">▲</button>
+      <button class="move left" data-hold="left">◀</button>
+      <button class="move down" data-hold="back">▼</button>
+      <button class="move right" data-hold="right">▶</button>
+    </div>
+    <div class="action-pad">
+      <button class="action jump" data-action="jump"><span>↟</span><small>JUMP</small></button>
+      <button class="action block" data-action="block"><span>◈</span><small>BLOCK</small></button>
+      <button class="action punch" data-action="punch"><span>✊</span><small>PUNCH</small></button>
+      <button class="action kick" data-action="kick"><span>➤</span><small>KICK</small></button>
+      <button class="action special" data-action="special"><span>龍</span><small>CHI BLAST</small></button>
+    </div>
+  </div>
+
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="dialog"><div class="dialog-symbol">Ⅱ</div><h2>PAUSED</h2><p>Take a breath, warrior.</p><button id="resumeBtn" class="primary">RESUME BATTLE</button></div>
+  </div>
+  <div id="resultOverlay" class="overlay hidden">
+    <div class="dialog result-dialog"><div class="result-symbol" id="resultSymbol">✦</div><p class="eyebrow" id="resultEyebrow">TRIAL COMPLETE</p><h2 id="resultTitle">VICTORY!</h2><p id="resultText">A new power awakens within you.</p><button id="nextBtn" class="primary">CONTINUE</button></div>
+  </div>
+  <div class="desktop-hint">MOVE <b>W A S D</b> &nbsp; · &nbsp; PUNCH <b>J</b> &nbsp; · &nbsp; KICK <b>K</b> &nbsp; · &nbsp; BLOCK <b>L</b> &nbsp; · &nbsp; CHI <b>SPACE</b></div>
 </div>
 <script type="module" src="game.js"></script>
-</body></html>
+</body>
+</html>
