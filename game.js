@@ -53,19 +53,22 @@ const mats = {
   red: mat(0x9f3435),
 };
 
-function mesh(geo, material, parent, pos =, scale =) {
+function mesh(geo, material, parent, pos, scale) {
+  const p = pos ||;
+  const s = scale ||;
   const o = new THREE.Mesh(geo, material);
-  o.position.set(...pos);
-  o.scale.set(...scale);
+  o.position.set(p[0], p[1], p[2]);
+  o.scale.set(s[0], s[1], s[2]);
   o.castShadow = true;
   o.receiveShadow = true;
   parent.add(o);
   return o;
 }
 
-function group(parent, pos =) {
+function group(parent, pos) {
+  const p = pos ||;
   const g = new THREE.Group();
-  g.position.set(...pos);
+  g.position.set(p[0], p[1], p[2]);
   parent.add(g);
   return g;
 }
@@ -75,13 +78,12 @@ function sphere(parent, m, p, s) {
 }
 
 function box(parent, m, p, s) {
-  return mesh(new THREE.BoxGeometry(...s), m, parent, p);
+  return mesh(new THREE.BoxGeometry(s[0], s[1], s[2]), m, parent, p);
 }
 
 function cylinder(parent, m, p, r1, r2, h) {
   return mesh(new THREE.CylinderGeometry(r1, r2, h, 24), m, parent, p);
 }
-
 function makeArena() {
   const floor = mesh(new THREE.CircleGeometry(15, 96), mat(0x827c69), scene, [0, -0.12, 0]);
   floor.rotation.x = -Math.PI / 2;
@@ -316,3 +318,28 @@ let comboTimer = 0;
 const rounds = [
   { name: 'THE SNOW LEOPARD', boss: 'TAI LUNG', power: 'JADE FIST', desc: 'A master of ruthless pressure.' },
   { name: 'THE PEACOCK', boss: 'LORD SHEN', power: 'CHI DODGE', desc: 'A cunning enemy with swift strikes.' },
+  { name: 'THE SPIRIT WARRIOR', boss: 'KAI', power: 'DRAGON CHI', desc: 'An ancient warlord of immense strength.' },
+];
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const elapsed = clock.getElapsedTime();
+
+  if (!paused && !ended) {
+    hero.rig.position.y = Math.sin(elapsed * 3) * 0.03;
+    boss.rig.position.y = Math.sin(elapsed * 2.5 + 1) * 0.03;
+    arena.dust.rotation.y = elapsed * 0.02;
+  }
+
+  renderer.render(scene, camera);
+}
+
+animate();
